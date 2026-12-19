@@ -1,69 +1,74 @@
-import Image from "next/image";
+import Link from "next/link";
+import { Suspense } from "react";
+import { formatDate, getNews } from "@/lib/news";
+
+// "**마시모** 특허" → 굵은 글씨와 일반 글씨로 나눠 보여줍니다.
+function Line({ text }: { text: string }) {
+  return (
+    <>
+      {text.split(/(\*\*[^*]+\*\*)/).map((part, i) =>
+        part.startsWith("**") && part.endsWith("**") && part.length > 4 ? (
+          <strong key={i} className="font-bold text-white">
+            {part.slice(2, -2)}
+          </strong>
+        ) : (
+          <span key={i}>{part}</span>
+        ),
+      )}
+    </>
+  );
+}
+
+async function NewsList() {
+  const news = await getNews();
+
+  return news.map((item) => (
+    <article key={item.id}>
+      <a
+        href={item.url}
+        target="_blank"
+        rel="noopener noreferrer"
+        className="font-bold text-sky-400 underline underline-offset-2 hover:text-sky-300"
+      >
+        {item.headline}
+      </a>
+      <p className="text-zinc-400">
+        {item.source}, {formatDate(item.date)}
+      </p>
+      <ul className="mt-4 space-y-0.5 text-zinc-200">
+        {item.summary.map((line, i) => (
+          <li key={i}>
+            •<Line text={line} />
+          </li>
+        ))}
+      </ul>
+    </article>
+  ));
+}
 
 export default function Home() {
   return (
-    <div className="flex flex-col flex-1 items-center justify-center bg-zinc-50 font-sans dark:bg-black">
-      <main className="flex flex-1 w-full max-w-3xl flex-col items-center justify-between py-32 px-16 bg-white dark:bg-black sm:items-start">
-        <Image
-          className="dark:invert h-5 w-[100px]"
-          src="/next.svg"
-          alt="Next.js logo"
-          width={100}
-          height={20}
-          priority
-        />
-        <div className="flex flex-col items-center gap-6 text-center sm:items-start sm:text-left">
-          <h1 className="max-w-xs text-3xl font-semibold leading-10 tracking-tight text-black dark:text-zinc-50">
-            To get started, edit the{" "}
-            <code className="rounded bg-black/[.06] px-1.5 py-0.5 font-mono text-[0.9em] dark:bg-white/[.08]">
-              page.tsx
-            </code>{" "}
-            file.
-          </h1>
-          <p className="max-w-md text-lg leading-8 text-zinc-600 dark:text-zinc-400">
-            Looking for a starting point or more instructions? Head over to{" "}
-            <a
-              href="https://vercel.com/templates?framework=next.js&utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-              className="font-medium text-zinc-950 dark:text-zinc-50"
-            >
-              Templates
-            </a>{" "}
-            or the{" "}
-            <a
-              href="https://nextjs.org/learn?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-              className="font-medium text-zinc-950 dark:text-zinc-50"
-            >
-              Learning
-            </a>{" "}
-            center.
-          </p>
-        </div>
-        <div className="flex flex-col gap-4 text-base font-medium sm:flex-row">
-          <a
-            className="flex h-12 w-full items-center justify-center gap-2 rounded-full bg-foreground px-5 text-background transition-colors hover:bg-[#383838] dark:hover:bg-[#ccc] md:w-[158px]"
-            href="https://vercel.com/new?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            <Image
-              className="dark:invert h-[14px] w-4"
-              src="/vercel.svg"
-              alt="Vercel logomark"
-              width={16}
-              height={14}
-            />
-            Deploy Now
-          </a>
-          <a
-            className="flex h-12 w-full items-center justify-center rounded-full border border-solid border-black/[.08] px-5 transition-colors hover:border-transparent hover:bg-black/[.04] dark:border-white/[.145] dark:hover:bg-[#1a1a1a] md:w-[158px]"
-            href="https://nextjs.org/docs?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            Documentation
-          </a>
-        </div>
-      </main>
-    </div>
+    <main className="flex-1 bg-black text-white">
+      <nav className="flex justify-end px-6 py-4">
+        <Link
+          href="/news-input"
+          className="rounded-md border border-zinc-700 px-4 py-1.5 text-sm text-zinc-300 hover:border-white hover:text-white"
+        >
+          시장뉴스 입력
+        </Link>
+      </nav>
+
+      <section className="flex min-h-[60vh] items-center justify-center px-6">
+        <h1 className="text-center text-5xl font-semibold tracking-tight sm:text-7xl">
+          market insight in you
+        </h1>
+      </section>
+
+      <section className="mx-auto max-w-3xl space-y-10 px-6 pb-24 text-[17px] leading-relaxed">
+        <Suspense>
+          <NewsList />
+        </Suspense>
+      </section>
+    </main>
   );
 }
