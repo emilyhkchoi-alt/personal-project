@@ -1,9 +1,8 @@
 "use server";
 
-import { writeFile } from "node:fs/promises";
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
-import { NEWS_FILE, readNewsFile, type NewsItem } from "@/lib/news";
+import { insertNews } from "@/lib/news";
 
 export type FormState = { error?: string };
 
@@ -34,17 +33,12 @@ export async function addNews(
     return { error: "요약은 2~3줄로 입력해 주세요. (한 줄에 한 문장)" };
   }
 
-  const items = await readNewsFile();
-  const item: NewsItem = {
-    id: `${date}-${Date.now()}`,
-    headline,
-    url,
-    source,
-    date,
-    summary,
-  };
-  items.push(item);
-  await writeFile(NEWS_FILE, JSON.stringify(items, null, 2) + "\n", "utf8");
+  try {
+    await insertNews({ headline, url, source, date, summary });
+  } catch (error) {
+    console.error("뉴스 저장 실패:", error);
+    return { error: "저장하지 못했어요. 잠시 후 다시 시도해 주세요." };
+  }
 
   revalidatePath("/");
   redirect("/");
