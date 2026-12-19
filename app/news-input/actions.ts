@@ -1,16 +1,24 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
+import { headers } from "next/headers";
 import { redirect } from "next/navigation";
+import { checkAdminAuth } from "@/lib/admin-auth";
 import { insertNews } from "@/lib/news";
 
 export type FormState = { error?: string };
 
-// 로컬 개발용입니다. 인터넷에 배포한다면 여기서 로그인 확인이 필요합니다.
 export async function addNews(
   _prev: FormState,
   formData: FormData,
 ): Promise<FormState> {
+  // 서버 액션은 /news-input 밖의 경로로도 POST할 수 있어 proxy 인증만으로는 막히지 않는다.
+  // 그래서 여기서 Authorization 헤더를 다시 확인한다.
+  const authorization = (await headers()).get("authorization");
+  if (checkAdminAuth(authorization) !== "ok") {
+    return { error: "로그인이 필요합니다. 페이지를 새로고침해 다시 로그인해 주세요." };
+  }
+
   const headline = String(formData.get("headline") ?? "").trim();
   const url = String(formData.get("url") ?? "").trim() || "#";
   const source = String(formData.get("source") ?? "").trim();
